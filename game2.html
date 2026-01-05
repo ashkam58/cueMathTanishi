@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. Oggy's Cloning Machine</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Share+Tech+Mono&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            touch-action: none;
+            user-select: none;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255, 186, 7, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(230, 57, 70, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: 'CueMath • Think • Visualize • Discover';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            font-size: 48px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.05);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 8px;
+        }
+
+        #root {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h1, h2, .tech-font {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .cartoon-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .cuemath-yellow { color: #FFBA07; }
+        .bg-cuemath-yellow { background-color: #FFBA07; }
+        .cuemath-dark { color: #2B2B2B; }
+        .bg-cuemath-dark { background-color: #2B2B2B; }
+
+        /* Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(255, 186, 7, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 186, 7, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 186, 7, 0); }
+        }
+
+        .glow-effect {
+            animation: pulse-glow 2s infinite;
+        }
+
+        .keyboard-hint {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .machine-container {
+            background: linear-gradient(135deg, #2B2B2B 0%, #1a1a1a 100%);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Draggable stuff */
+        .draggable-source {
+            cursor: grab;
+            touch-action: none;
+        }
+        .draggable-source:active {
+            cursor: grabbing;
+        }
+
+        /* Desktop-optimized input styling */
+        .desktop-input {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .desktop-input:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 186, 7, 0.5);
+        }
+        
+        .desktop-input:focus {
+            transform: scale(1.08);
+            box-shadow: 0 0 30px rgba(255, 186, 7, 0.7);
+            outline: none;
+        }
+
+        /* Navigation buttons */
+        .nav-btn {
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- SVGs ---
+        const IconFlask = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M10 2v7.31"></path>
+                <path d="M14 2v7.31"></path>
+                <path d="M8.5 2h7"></path>
+                <path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path>
+            </svg>
+        );
+
+        const IconAtom = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <circle cx="12" cy="12" r="1"></circle>
+                <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
+                <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
+            </svg>
+        );
+
+        const IconRefresh = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                <path d="M16 21h5v-5"></path>
+            </svg>
+        );
+
+        const IconCheck = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        );
+
+        // --- Game Constants ---
+        const MULTIPLIERS = [2, 3, 4, 5];
+        
+        // --- Components ---
+
+        // 1. Draggable Serum Vial (with keyboard click support)
+        const SerumVial = ({ value, isDragging, onDragStart, onClick }) => {
+            return (
+                <div 
+                    className={`
+                        draggable-source w-20 h-24 flex flex-col items-center justify-center 
+                        transition-transform duration-200 cursor-pointer
+                        ${isDragging ? 'opacity-50 scale-105' : 'opacity-100 hover:-translate-y-2 hover:scale-110'}
+                    `}
+                    draggable="true"
+                    onDragStart={(e) => onDragStart(e, value)}
+                    onTouchStart={(e) => onDragStart(e, value)}
+                    onClick={() => onClick && onClick(value)}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            onClick && onClick(value);
+                        }
+                    }}
+                >
+                    <div className="w-12 h-16 bg-white border-4 border-[#2B2B2B] rounded-full relative overflow-hidden shadow-lg flex items-center justify-center hover:border-[#FFBA07] transition-colors">
+                        <div className="absolute bottom-0 w-full h-3/4 bg-[#FFBA07] opacity-80"></div>
+                        <div className="relative z-10 font-bold text-2xl text-[#2B2B2B]">×{value}</div>
+                    </div>
+                    <div className="mt-2 text-xs font-bold text-[#2B2B2B] bg-white px-2 py-0.5 rounded-full border border-gray-300 shadow-sm">
+                        SERUM
+                    </div>
+                    <span className="text-xs text-gray-400 mt-1">Press {value}</span>
+                </div>
+            );
+        };
+
+        // 2. The Cloning Machine
+        const CloningMachine = ({ fraction, appliedMultiplier, onDrop, isTarget }) => {
+            const [isOver, setIsOver] = useState(false);
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+                setIsOver(true);
+            };
+
+            const handleDragLeave = () => {
+                setIsOver(false);
+            };
+
+            const handleDrop = (e) => {
+                e.preventDefault();
+                setIsOver(false);
+                const val = e.dataTransfer.getData("multiplier");
+                if (val) onDrop(parseInt(val));
+            };
+
+            return (
+                <div 
+                    className={`
+                        machine-container relative w-full max-w-sm h-80 rounded-3xl border-8 
+                        flex flex-col items-center justify-center shadow-2xl transition-colors duration-300
+                        ${isOver ? 'border-[#FFBA07] shadow-[#FFBA07]/50' : 'border-[#4a4a4a]'}
+                    `}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                >
+                    {/* Machine Header */}
+                    <div className="absolute top-0 w-full bg-[#1a1a1a] p-2 text-center border-b-2 border-[#4a4a4a] rounded-t-2xl">
+                        <span className="text-xs text-[#FFBA07] font-mono tracking-widest">CLONING CHAMBER v2.0</span>
+                    </div>
+
+                    {/* The Fraction Display */}
+                    <div className="flex flex-col items-center gap-4 z-10">
+                        {/* Numerator */}
+                        <div className="flex items-center gap-4">
+                            <span className="text-7xl font-bold text-white tech-font">{fraction.num}</span>
+                            {appliedMultiplier && (
+                                <div className="text-[#FFBA07] font-bold text-xl animate-bounce">
+                                    × {appliedMultiplier}
+                                </div>
+                            )}
+                        </div>
+                        
+                        {/* Fraction Line */}
+                        <div className="w-32 h-2 bg-white rounded-full"></div>
+                        
+                        {/* Denominator */}
+                        <div className="flex items-center gap-4">
+                            <span className="text-7xl font-bold text-white tech-font">{fraction.denom}</span>
+                            {appliedMultiplier && (
+                                <div className="text-[#FFBA07] font-bold text-xl animate-bounce">
+                                    × {appliedMultiplier}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Drop Zone Visual Hint */}
+                    {!appliedMultiplier && (
+                        <div className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-300 ${isOver ? 'opacity-100' : 'opacity-0'}`}>
+                            <div className="w-64 h-64 border-4 border-dashed border-[#FFBA07] rounded-full animate-pulse flex items-center justify-center">
+                                <span className="text-[#FFBA07] font-bold bg-[#2B2B2B] px-2">INJECT SERUM</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Status Lights */}
+                    <div className="absolute bottom-4 flex gap-2">
+                        <div className={`w-3 h-3 rounded-full ${appliedMultiplier ? 'bg-green-500 shadow-green-500/50' : 'bg-red-900'} shadow-lg`}></div>
+                        <div className={`w-3 h-3 rounded-full ${appliedMultiplier ? 'bg-green-500 shadow-green-500/50' : 'bg-red-900'} shadow-lg delay-75`}></div>
+                        <div className={`w-3 h-3 rounded-full ${appliedMultiplier ? 'bg-green-500 shadow-green-500/50' : 'bg-red-900'} shadow-lg delay-150`}></div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. Output Keypad (with keyboard support)
+        const Keypad = ({ targetField, value, onChange, onNext }) => {
+            const handleNum = (n) => {
+                if (value.length < 3) onChange(value + n);
+            };
+
+            return (
+                <div className="grid grid-cols-3 gap-2 w-full max-w-[200px]">
+                    {[1,2,3,4,5,6,7,8,9,0].map(n => (
+                        <button 
+                            key={n}
+                            onClick={() => handleNum(n)}
+                            className="bg-white border-b-4 border-gray-200 rounded-lg p-3 font-bold text-xl text-[#2B2B2B] active:border-b-0 active:translate-y-[2px] hover:bg-gray-50 hover:scale-105 transition-all"
+                        >
+                            {n}
+                        </button>
+                    ))}
+                    <button onClick={() => onChange("")} className="bg-red-100 text-red-500 border-b-4 border-red-200 rounded-lg p-3 font-bold hover:bg-red-200 transition-all">C</button>
+                    <button onClick={onNext} className="col-span-3 bg-[#FFBA07] text-[#2B2B2B] border-b-4 border-yellow-600 rounded-lg p-3 font-bold flex items-center justify-center gap-2 active:border-b-0 active:translate-y-[2px] hover:bg-yellow-400 transition-all">
+                        ENTER <IconCheck size={18}/>
+                    </button>
+                </div>
+            );
+        };
+
+        // --- Main Game Logic ---
+        const App = () => {
+            const [phase, setPhase] = useState('input'); // input, solving-num, solving-denom, complete
+            const [level, setLevel] = useState(1);
+            const [score, setScore] = useState(0);
+            const [currentFraction, setCurrentFraction] = useState({ num: 1, denom: 2 });
+            const [targetMultiplier, setTargetMultiplier] = useState(null);
+            const [appliedMultiplier, setAppliedMultiplier] = useState(null);
+            const [userNum, setUserNum] = useState("");
+            const [userDenom, setUserDenom] = useState("");
+            const [feedback, setFeedback] = useState("");
+
+            // Setup new problem
+            const generateProblem = () => {
+                const denoms = [2, 3, 4, 5];
+                const baseDenom = denoms[Math.floor(Math.random() * denoms.length)];
+                const baseNum = Math.floor(Math.random() * (baseDenom - 1)) + 1;
+                const multiplier = MULTIPLIERS[Math.floor(Math.random() * MULTIPLIERS.length)];
+                
+                setCurrentFraction({ num: baseNum, denom: baseDenom });
+                setTargetMultiplier(multiplier); // In Level 1, we might show this. In Level 2, we deduce it.
+                setAppliedMultiplier(null);
+                setUserNum("");
+                setUserDenom("");
+                setPhase('input');
+                setFeedback("");
+            };
+
+            useEffect(() => {
+                generateProblem();
+            }, []);
+
+            // Drag Handlers
+            const handleDragStart = (e, val) => {
+                e.dataTransfer.setData("multiplier", val);
+            };
+
+            // Click handler for desktop keyboard-friendly interaction
+            const handleSerumClick = (val) => {
+                handleMachineDrop(val);
+            };
+
+            // Keyboard shortcuts
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if (phase === 'input') {
+                        const num = parseInt(e.key);
+                        if (MULTIPLIERS.includes(num)) {
+                            handleMachineDrop(num);
+                        }
+                    }
+                };
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, [phase, targetMultiplier]);
+
+            const handleMachineDrop = (val) => {
+                // Logic for Level 1: Must match exact specific multiplier? 
+                // Logic for Level 2: Must match target denominator?
+                // For this specific iteration, let's assume Level 2 logic (Harder):
+                // We show a target Denominator, user must pick correct multiplier.
+                
+                if (val === targetMultiplier) {
+                    setAppliedMultiplier(val);
+                    setPhase('solving-num');
+                    setFeedback("Serum Accepted! Mutating...");
+                } else {
+                    setFeedback("Error! Wrong Serum for this target.");
+                    setTimeout(() => setFeedback(""), 2000);
+                }
+            };
+
+            const checkAnswer = () => {
+                const correctNum = currentFraction.num * targetMultiplier;
+                const correctDenom = currentFraction.denom * targetMultiplier;
+                
+                if (parseInt(userNum) === correctNum && parseInt(userDenom) === correctDenom) {
+                    setScore(score + 100);
+                    setFeedback("CLONING SUCCESSFUL!");
+                    setPhase('complete');
+                    setTimeout(generateProblem, 2000);
+                } else {
+                    setFeedback("Mutation Failed. Check your math.");
+                }
+            };
+
+            return (
+                <div className="h-screen w-screen flex flex-col items-center p-4 overflow-auto">
+                    
+                    {/* Navigation Header */}
+                    <div className="w-full max-w-4xl bg-[#2B2B2B] p-4 rounded-xl shadow-lg mb-6 flex justify-between items-center">
+                        <div className="flex gap-2">
+                            <a href="index.html" className="nav-btn bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-white text-sm font-bold flex items-center gap-2">
+                                🏠 Home
+                            </a>
+                            <a href="game1.html" className="nav-btn bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded-lg text-white text-sm font-bold">
+                                ← Previous
+                            </a>
+                        </div>
+                        <div className="text-white font-bold">
+                            <span className="text-[#FFBA07]">Game 2:</span> Cloning Machine
+                        </div>
+                        <a href="game3.html" className="nav-btn bg-[#FFBA07] hover:bg-yellow-500 text-[#2B2B2B] px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
+                            Next Game →
+                        </a>
+                    </div>
+
+                    {/* HUD */}
+                    <div className="w-full max-w-2xl bg-white p-4 rounded-xl shadow-sm mb-6 flex justify-between items-center border-l-4 border-[#FFBA07]">
+                        <div>
+                            <div className="text-xs font-bold text-gray-400 uppercase">Current Task</div>
+                            <div className="font-bold text-[#2B2B2B]">
+                                {level === 1 ? `Inject Serum ×${targetMultiplier}` : `Target Denominator: ${currentFraction.denom * targetMultiplier}`}
+                            </div>
+                        </div>
+                        <div className="text-right">
+                            <div className="text-xs font-bold text-gray-400 uppercase">Score</div>
+                            <div className="text-2xl font-mono text-[#FFBA07] font-bold">{score}</div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col lg:flex-row gap-8 items-center justify-center w-full max-w-4xl">
+                        
+                        {/* LEFT: The Machine */}
+                        <div className="flex-1 w-full flex flex-col items-center">
+                            <CloningMachine 
+                                fraction={currentFraction} 
+                                appliedMultiplier={appliedMultiplier}
+                                onDrop={handleMachineDrop}
+                            />
+                            
+                            {/* Feedback Text */}
+                            <div className={`mt-4 h-8 font-bold text-center ${feedback.includes('Error') || feedback.includes('Failed') ? 'text-red-500' : 'text-green-600'}`}>
+                                {feedback}
+                            </div>
+                        </div>
+
+                        {/* RIGHT: Controls */}
+                        <div className="flex-1 w-full max-w-sm flex flex-col items-center gap-6">
+                            
+                            {phase === 'input' ? (
+                                <>
+                                    <div className="bg-white p-6 rounded-2xl shadow-lg w-full">
+                                        <h3 className="text-center font-bold text-gray-600 mb-4 uppercase text-sm tracking-wider">Select Serum</h3>
+                                        <div className="flex flex-wrap justify-center gap-4">
+                                            {MULTIPLIERS.map(m => (
+                                                <SerumVial 
+                                                    key={m} 
+                                                    value={m} 
+                                                    onDragStart={handleDragStart}
+                                                    onClick={handleSerumClick}
+                                                />
+                                            ))}
+                                        </div>
+                                        <p className="text-center text-xs text-gray-400 mt-4">Drag serum to the machine or <span className="text-[#FFBA07] font-bold">click/press 2-5</span></p>
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="bg-white p-6 rounded-2xl shadow-lg w-full border-2 border-[#FFBA07] animate-fade-in">
+                                    <h3 className="text-center font-bold text-[#2B2B2B] mb-4 flex items-center justify-center gap-2">
+                                        <IconAtom className="text-[#FFBA07]" /> CALCULATE MUTATION
+                                    </h3>
+                                    
+                                    <div className="flex items-center justify-center gap-4 mb-6 font-mono text-3xl">
+                                        <div className="flex flex-col items-center">
+                                            <input 
+                                                type="text" 
+                                                value={userNum}
+                                                onChange={(e) => {
+                                                    const val = e.target.value.replace(/\D/g, '').slice(0, 3);
+                                                    setUserNum(val);
+                                                }}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === 'Tab') {
+                                                        e.preventDefault();
+                                                        setPhase('solving-denom');
+                                                    }
+                                                }}
+                                                autoFocus={phase === 'solving-num'}
+                                                className={`desktop-input w-20 h-20 text-center bg-gray-100 rounded-lg border-2 focus:border-[#FFBA07] outline-none text-2xl font-bold ${phase==='solving-num' ? 'ring-4 ring-[#FFBA07]/30 animate-pulse' : ''}`}
+                                                placeholder="?"
+                                                onClick={() => setPhase('solving-num')}
+                                            />
+                                            <div className="w-full h-1 bg-gray-300 my-2"></div>
+                                            <input 
+                                                type="text" 
+                                                value={userDenom}
+                                                onChange={(e) => {
+                                                    const val = e.target.value.replace(/\D/g, '').slice(0, 3);
+                                                    setUserDenom(val);
+                                                }}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        checkAnswer();
+                                                    }
+                                                }}
+                                                autoFocus={phase === 'solving-denom'}
+                                                className={`desktop-input w-20 h-20 text-center bg-gray-100 rounded-lg border-2 focus:border-[#FFBA07] outline-none text-2xl font-bold ${phase==='solving-denom' ? 'ring-4 ring-[#FFBA07]/30 animate-pulse' : ''}`}
+                                                placeholder="?"
+                                                onClick={() => setPhase('solving-denom')}
+                                            />
+                                            <p className="text-xs text-gray-400 mt-2 keyboard-hint">⌨️ Use keyboard to type, Enter to submit</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-center">
+                                        <Keypad 
+                                            value={phase === 'solving-num' ? userNum : userDenom}
+                                            onChange={(val) => phase === 'solving-num' ? setUserNum(val) : setUserDenom(val)}
+                                            onNext={() => {
+                                                if (phase === 'solving-num') setPhase('solving-denom');
+                                                else checkAnswer();
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                    
+                    {/* Intro / Instructions (Overlay) - Desktop shows in panel instead */}
+                    {level === 1 && score === 0 && !appliedMultiplier && (
+                        <div className="fixed bottom-4 left-4 right-4 bg-white/90 backdrop-blur p-4 rounded-xl border border-gray-200 shadow-xl text-center lg:hidden">
+                            <p className="font-bold text-[#2B2B2B]">Click or press <span className="text-[#FFBA07]">×{targetMultiplier}</span> serum!</p>
+                        </div>
+                    )}
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

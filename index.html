@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CueMath - Learn with Teacher Ashkam</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255, 186, 7, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(230, 57, 70, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 60% 60%, rgba(102, 126, 234, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: 'CueMath • Think • Visualize • Discover • Learn';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            font-size: 60px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.04);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 8px;
+        }
+        
+        h1, h2, h3, .cuemath-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .cuemath-yellow { color: #FFBA07; }
+        .bg-cuemath-yellow { background-color: #FFBA07; }
+        .cuemath-orange { color: #FF6B35; }
+        .bg-cuemath-orange { background-color: #FF6B35; }
+        .cuemath-red { color: #E63946; }
+        .bg-cuemath-red { background-color: #E63946; }
+        .cuemath-dark { color: #2B2B2B; }
+        .bg-cuemath-dark { background-color: #2B2B2B; }
+
+        /* Floating shapes animation */
+        .floating-shape {
+            position: fixed;
+            opacity: 0.1;
+            animation: floatShape 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes floatShape {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(180deg); }
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+
+        .flash-banner {
+            animation: flash 2s ease-in-out infinite;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .slide-in {
+            animation: slideIn 0.5s ease-out forwards;
+        }
+
+        .game-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .game-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .game-card:focus {
+            outline: none;
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 0 0 4px #FFBA07, 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bounce {
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        .gradient-text {
+            background: linear-gradient(45deg, #FFBA07, #FF6B35);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating decorative shapes -->
+    <div class="floating-shape" style="top: 10%; left: 5%; font-size: 80px;">🔢</div>
+    <div class="floating-shape" style="top: 60%; right: 10%; font-size: 60px; animation-delay: -5s;">➗</div>
+    <div class="floating-shape" style="bottom: 20%; left: 15%; font-size: 70px; animation-delay: -10s;">✖️</div>
+    <div class="floating-shape" style="top: 30%; right: 20%; font-size: 50px; animation-delay: -15s;">➕</div>
+
+    <div class="min-h-screen py-8 px-4 relative z-10">
+        <!-- Flash Banner -->
+        <div class="flash-banner bg-cuemath-yellow text-cuemath-dark py-4 px-6 rounded-2xl shadow-2xl max-w-4xl mx-auto mb-8 text-center border-4 border-white">
+            <h2 class="text-2xl md:text-3xl font-bold cuemath-font">
+                🌟 Learn the CueMath Way 🌟
+            </h2>
+            <p class="text-lg md:text-xl font-semibold mt-2">
+                Interactive & Visual with Teacher Ashkam
+            </p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="max-w-6xl mx-auto bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-8 md:p-12 border-4 border-white/50">
+            <!-- Header -->
+            <div class="text-center mb-10">
+                <div class="flex items-center justify-center gap-4 mb-6">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%232B2B2B'/%3E%3Cpath d='M30 45 Q30 35 40 35 L60 35 Q70 35 70 45 L70 55 Q70 65 60 65 L40 65 Q30 65 30 55 Z' fill='%23FFBA07'/%3E%3Ccircle cx='38' cy='48' r='3' fill='%232B2B2B'/%3E%3Ccircle cx='62' cy='48' r='3' fill='%232B2B2B'/%3E%3Cpath d='M35 58 Q50 68 65 58' stroke='%232B2B2B' stroke-width='3' fill='none'/%3E%3C/svg%3E" alt="CueMath Logo" class="w-20 h-20 bounce">
+                    <h1 class="text-5xl md:text-6xl font-bold cuemath-dark cuemath-font">
+                        Cue<span class="gradient-text">Math</span>
+                    </h1>
+                </div>
+                
+                <div class="bg-gradient-to-r from-purple-100 to-pink-100 p-6 rounded-2xl border-2 border-purple-200 mb-6 slide-in">
+                    <h2 class="text-3xl md:text-4xl font-bold text-purple-800 cuemath-font mb-2">
+                        Hi Tanishi! 👋
+                    </h2>
+                    <p class="text-xl text-purple-700 font-semibold">
+                        Welcome to your special learning adventure!
+                    </p>
+                    <p class="text-lg text-purple-600 mt-2 font-medium">
+                        Teacher Ashkam has prepared these fun games just for you
+                    </p>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-xl border-l-4 border-blue-400 text-left max-w-2xl mx-auto">
+                    <h3 class="font-bold text-blue-800 text-lg mb-2">🎯 The CueMath Way</h3>
+                    <p class="text-blue-700">
+                        <strong>Cue, Don't Tell!</strong> We learn by exploring, visualizing, and discovering patterns together. 
+                        Let's make math fun and interactive!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Games Section -->
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-center cuemath-dark cuemath-font mb-4">
+                    🎮 Choose Your Adventure
+                </h2>
+                <p class="text-center text-gray-600 mb-8 font-medium">
+                    <span class="bg-purple-100 px-3 py-1 rounded-full text-purple-700">⌨️ Desktop Optimized</span> 
+                    All games support keyboard input!
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Game 1 -->
+                    <a href="game1.html" class="game-card bg-gradient-to-br from-yellow-400 to-orange-400 rounded-2xl p-6 shadow-lg border-4 border-yellow-600 hover:border-orange-600">
+                        <div class="text-white">
+                            <div class="text-5xl mb-3">🍫</div>
+                            <h3 class="text-2xl font-bold cuemath-font mb-2">Game 1</h3>
+                            <p class="text-lg font-semibold mb-2">Oggy's Fraction Slicer</p>
+                            <p class="text-sm opacity-90">Slice chocolate bars and learn equivalent fractions!</p>
+                        </div>
+                    </a>
+
+                    <!-- Game 2 -->
+                    <a href="game2.html" class="game-card bg-gradient-to-br from-green-400 to-teal-400 rounded-2xl p-6 shadow-lg border-4 border-green-600 hover:border-teal-600">
+                        <div class="text-white">
+                            <div class="text-5xl mb-3">🎨</div>
+                            <h3 class="text-2xl font-bold cuemath-font mb-2">Game 2</h3>
+                            <p class="text-lg font-semibold mb-2">Fraction Art Studio</p>
+                            <p class="text-sm opacity-90">Color and compare fractions visually!</p>
+                        </div>
+                    </a>
+
+                    <!-- Game 3 -->
+                    <a href="game3.html" class="game-card bg-gradient-to-br from-pink-400 to-rose-400 rounded-2xl p-6 shadow-lg border-4 border-pink-600 hover:border-rose-600">
+                        <div class="text-white">
+                            <div class="text-5xl mb-3">🧩</div>
+                            <h3 class="text-2xl font-bold cuemath-font mb-2">Game 3</h3>
+                            <p class="text-lg font-semibold mb-2">Fraction Puzzle Match</p>
+                            <p class="text-sm opacity-90">Match equivalent fractions in a puzzle!</p>
+                        </div>
+                    </a>
+
+                    <!-- Game 4 -->
+                    <a href="game4.html" class="game-card bg-gradient-to-br from-blue-400 to-indigo-400 rounded-2xl p-6 shadow-lg border-4 border-blue-600 hover:border-indigo-600">
+                        <div class="text-white">
+                            <div class="text-5xl mb-3">🍕</div>
+                            <h3 class="text-2xl font-bold cuemath-font mb-2">Game 4</h3>
+                            <p class="text-lg font-semibold mb-2">Pizza Party Fractions</p>
+                            <p class="text-sm opacity-90">Share pizzas and learn fraction addition!</p>
+                        </div>
+                    </a>
+
+                    <!-- Game 5 -->
+                    <a href="game5.html" class="game-card bg-gradient-to-br from-purple-400 to-violet-400 rounded-2xl p-6 shadow-lg border-4 border-purple-600 hover:border-violet-600">
+                        <div class="text-white">
+                            <div class="text-5xl mb-3">🏆</div>
+                            <h3 class="text-2xl font-bold cuemath-font mb-2">Game 5</h3>
+                            <p class="text-lg font-semibold mb-2">Fraction Challenge</p>
+                            <p class="text-sm opacity-90">Test your skills with mixed challenges!</p>
+                        </div>
+                    </a>
+
+                    <!-- Coming Soon Placeholder -->
+                    <div class="bg-gradient-to-br from-gray-300 to-gray-400 rounded-2xl p-6 shadow-lg border-4 border-gray-500 opacity-60">
+                        <div class="text-white">
+                            <div class="text-5xl mb-3">✨</div>
+                            <h3 class="text-2xl font-bold cuemath-font mb-2">More Games</h3>
+                            <p class="text-lg font-semibold mb-2">Coming Soon!</p>
+                            <p class="text-sm opacity-90">More adventures await...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Message -->
+            <div class="text-center mt-10 p-6 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl border-2 border-yellow-200">
+                <p class="text-xl font-bold text-gray-800 mb-2">
+                    🎯 Remember: The joy is in the journey of discovery!
+                </p>
+                <p class="text-lg text-gray-700">
+                    CueMath Teacher <span class="font-bold text-purple-600">Ashkam</span> is here to guide you
+                </p>
+                <p class="text-md text-gray-600 mt-2 italic">
+                    "Let's explore, visualize, and understand math together!"
+                </p>
+            </div>
+        </div>
+
+        <!-- Bottom Credits -->
+        <div class="text-center mt-6 text-white">
+            <p class="text-sm font-semibold">Made with 💜 for Tanishi's Learning Journey</p>
+        </div>
+    </div>
+</body>
+</html>

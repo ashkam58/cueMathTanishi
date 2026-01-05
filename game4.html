@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oggy's Clothesline Hops</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            touch-action: none;
+            overflow: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255, 186, 7, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(230, 57, 70, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: 'CueMath • Think • Visualize • Discover';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            font-size: 48px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.05);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 8px;
+        }
+
+        #root {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+        }
+        
+        h1, .cartoon-font {
+            font-family: 'Chewy', cursive;
+            letter-spacing: 1px;
+        }
+
+        .rounded-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .cloud {
+            animation: floatCloud 20s linear infinite;
+        }
+
+        @keyframes floatCloud {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100vw); }
+        }
+
+        .shirt-swing {
+            transform-origin: top center;
+            animation: swing 3s ease-in-out infinite;
+        }
+
+        @keyframes swing {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .drop-target {
+            transition: all 0.3s ease;
+        }
+        .drop-target.hovered {
+            transform: scale(1.2);
+            filter: drop-shadow(0 0 10px #FFBA07);
+        }
+
+        /* Draggable Styles */
+        .draggable-item {
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.1s;
+            z-index: 50;
+        }
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+        
+        .grass-bg {
+            background: linear-gradient(180deg, #4CAF50 0%, #2E7D32 100%);
+        }
+
+        .keyboard-hint {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        /* Navigation buttons */
+        .nav-btn {
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- SVGs ---
+        const IconShirt = ({ size = 64, className = "", color = "#FFBA07", fraction }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={{filter: 'drop-shadow(2px 4px 6px rgba(0,0,0,0.3))'}}>
+                {/* Hanger */}
+                <path d="M12 2C12 2 10 3 10 5C10 7 12 7 12 7" stroke="#2B2B2B" strokeWidth="2" strokeLinecap="round"/>
+                
+                {/* Shirt Body */}
+                <path d="M6 7 L2 10 L4 13 L7 11 V20 H17 V11 L20 13 L22 10 L18 7 H6 Z" fill={color} stroke="#2B2B2B" strokeWidth="2" strokeLinejoin="round"/>
+                
+                {/* Fraction Text on Shirt */}
+                {fraction && (
+                    <foreignObject x="6" y="10" width="12" height="10">
+                        <div xmlns="http://www.w3.org/1999/xhtml" className="flex items-center justify-center h-full">
+                            <div className="flex flex-col items-center leading-none">
+                                <span className="text-[8px] font-bold text-[#2B2B2B]">{fraction.n}</span>
+                                <div className="w-full h-[1px] bg-[#2B2B2B]"></div>
+                                <span className="text-[8px] font-bold text-[#2B2B2B]">{fraction.d}</span>
+                            </div>
+                        </div>
+                    </foreignObject>
+                )}
+            </svg>
+        );
+
+        const IconPeg = ({ size = 32, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
+                <path d="M9 20 L9 4" stroke="#2B2B2B" strokeWidth="2" strokeLinecap="round"/>
+                <circle cx="9" cy="4" r="3" fill="#8D6E63" stroke="#2B2B2B" strokeWidth="2"/>
+            </svg>
+        );
+
+        const IconRoach = ({ size = 48, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
+                <path d="M12 8c0 0-3-4-3-6" stroke="#2B2B2B" strokeWidth="1"/>
+                <path d="M12 8c0 0 3-4 3-6" stroke="#2B2B2B" strokeWidth="1"/>
+                <ellipse cx="12" cy="14" rx="5" ry="8" fill="#9C27B0" stroke="#2B2B2B" strokeWidth="2"/>
+                <path d="M12 14 L12 20" stroke="#2B2B2B" strokeWidth="1"/>
+                <circle cx="10" cy="12" r="1.5" fill="white"/>
+                <circle cx="14" cy="12" r="1.5" fill="white"/>
+                <circle cx="10" cy="12" r="0.5" fill="black"/>
+                <circle cx="14" cy="12" r="0.5" fill="black"/>
+            </svg>
+        );
+
+        // --- Game Logic ---
+
+        const generateProblem = () => {
+            // Simplified denominators to show on the line
+            const baseDenoms = [2, 3, 4, 5]; 
+            const baseD = baseDenoms[Math.floor(Math.random() * baseDenoms.length)];
+            
+            // Numerator (any point on the line 0 to baseD)
+            const baseN = Math.floor(Math.random() * (baseD + 1)); 
+            
+            // Multiplier to make the "dirty shirt" fraction
+            const mult = Math.floor(Math.random() * 3) + 2; // x2, x3, x4
+            
+            return {
+                baseN,
+                baseD,
+                targetN: baseN * mult,
+                targetD: baseD * mult,
+                multiplier: mult
+            };
+        };
+
+        // --- Main App ---
+
+        const App = () => {
+            const [problem, setProblem] = useState(null);
+            const [score, setScore] = useState(0);
+            const [streak, setStreak] = useState(0);
+            const [feedback, setFeedback] = useState(""); // success, error, neutral
+            const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
+            const [isDragging, setIsDragging] = useState(false);
+            const [shirtStatus, setShirtStatus] = useState("start"); // start, dragged, hanging, fallen
+            const [selectedPegIndex, setSelectedPegIndex] = useState(0); // For keyboard navigation
+            
+            // Refs for calculating positions
+            const lineRef = useRef(null);
+            const shirtRef = useRef(null);
+            const [pegPositions, setPegPositions] = useState([]);
+
+            useEffect(() => {
+                newProblem();
+                window.addEventListener('resize', updatePegs);
+                return () => window.removeEventListener('resize', updatePegs);
+            }, []);
+
+            useEffect(() => {
+                if (problem) updatePegs();
+            }, [problem]);
+
+            // Keyboard navigation
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if (shirtStatus === 'hanging' || shirtStatus === 'fallen') return;
+                    
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        setSelectedPegIndex(prev => Math.max(0, prev - 1));
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        setSelectedPegIndex(prev => Math.min(pegPositions.length - 1, prev + 1));
+                    } else if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (pegPositions[selectedPegIndex]) {
+                            checkAnswer(pegPositions[selectedPegIndex]);
+                        }
+                    } else if (e.key >= '0' && e.key <= '9') {
+                        const num = parseInt(e.key);
+                        const matchingPeg = pegPositions.find(p => p.n === num);
+                        if (matchingPeg) {
+                            checkAnswer(matchingPeg);
+                        }
+                    }
+                };
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, [pegPositions, selectedPegIndex, shirtStatus, problem]);
+
+            const newProblem = () => {
+                setProblem(generateProblem());
+                setShirtStatus("start");
+                setDragPos({ x: 0, y: 0 });
+                setFeedback("");
+            };
+
+            const updatePegs = () => {
+                if (!lineRef.current || !problem) return;
+                const rect = lineRef.current.getBoundingClientRect();
+                const width = rect.width;
+                const step = width / problem.baseD;
+                
+                const positions = [];
+                for (let i = 0; i <= problem.baseD; i++) {
+                    positions.push({
+                        n: i,
+                        d: problem.baseD,
+                        x: rect.left + (step * i),
+                        y: rect.top + 20 // slightly below line
+                    });
+                }
+                setPegPositions(positions);
+            };
+
+            // Drag Handlers
+            const handleStart = (e) => {
+                if (shirtStatus === "hanging" || shirtStatus === "fallen") return;
+                setIsDragging(true);
+                setShirtStatus("dragged");
+                
+                // Initial offset if needed, for now center on pointer
+            };
+
+            const handleMove = (e) => {
+                if (!isDragging) return;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                setDragPos({ x: clientX, y: clientY });
+            };
+
+            const handleEnd = (e) => {
+                if (!isDragging) return;
+                setIsDragging(false);
+
+                // Check collision with pegs
+                const clientX = dragPos.x;
+                const clientY = dragPos.y;
+                
+                let nearestPeg = null;
+                let minDist = 100; // Snap distance
+
+                pegPositions.forEach(peg => {
+                    const dx = clientX - peg.x;
+                    const dy = clientY - peg.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearestPeg = peg;
+                    }
+                });
+
+                if (nearestPeg) {
+                    checkAnswer(nearestPeg);
+                } else {
+                    // Reset to start if dropped in nowhere
+                    setShirtStatus("start");
+                }
+            };
+
+            const checkAnswer = (peg) => {
+                if (peg.n === problem.baseN) {
+                    // Correct!
+                    setShirtStatus("hanging");
+                    setDragPos({ x: peg.x, y: peg.y + 40 }); // Hang on peg
+                    setScore(score + 100);
+                    setStreak(streak + 1);
+                    setFeedback("Correct! It fits perfectly!");
+                    setTimeout(newProblem, 2000);
+                } else {
+                    // Wrong
+                    setShirtStatus("fallen");
+                    setDragPos({ x: peg.x, y: window.innerHeight - 100 }); // Fall to ground
+                    setFeedback(`Oops! ${problem.targetN}/${problem.targetD} is equivalent to ${problem.baseN}/${problem.baseD}, not ${peg.n}/${peg.d}!`);
+                    setStreak(0);
+                    setTimeout(() => {
+                        setShirtStatus("start"); // Try again same problem
+                        setFeedback("");
+                    }, 3000);
+                }
+            };
+
+            if (!problem) return <div className="text-white font-bold p-10">Loading Clothesline...</div>;
+
+            return (
+                <div 
+                    className="min-h-screen relative overflow-hidden flex flex-col items-center"
+                    onMouseMove={handleMove}
+                    onTouchMove={handleMove}
+                    onMouseUp={handleEnd}
+                    onTouchEnd={handleEnd}
+                >
+                    {/* Navigation Header */}
+                    <div className="absolute top-0 left-0 right-0 z-20 p-4">
+                        <div className="max-w-4xl mx-auto bg-[#2B2B2B]/90 backdrop-blur p-3 rounded-xl shadow-lg flex justify-between items-center">
+                            <div className="flex gap-2">
+                                <a href="index.html" className="nav-btn bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg text-white text-sm font-bold flex items-center gap-2">
+                                    🏠 Home
+                                </a>
+                                <a href="game3.html" className="nav-btn bg-gray-600 hover:bg-gray-500 px-3 py-1.5 rounded-lg text-white text-sm font-bold">
+                                    ← Previous
+                                </a>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <div className="bg-white/90 px-3 py-1 rounded-lg border-2 border-[#2B2B2B]">
+                                    <span className="text-[#2B2B2B] font-bold">Score: {score}</span>
+                                </div>
+                                <div className="bg-[#FFBA07] px-3 py-1 rounded-lg border-2 border-[#2B2B2B]">
+                                    <span className="text-[#2B2B2B] font-bold">Streak: {streak} 🔥</span>
+                                </div>
+                            </div>
+                            <a href="game5.html" className="nav-btn bg-[#FFBA07] hover:bg-yellow-500 text-[#2B2B2B] px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-2">
+                                Next Game →
+                            </a>
+                        </div>
+                    </div>
+
+                    {/* Background Elements */}
+                    <div className="absolute top-10 left-[-200px] cloud opacity-80">
+                        <div className="w-32 h-12 bg-white rounded-full"></div>
+                        <div className="w-20 h-20 bg-white rounded-full -mt-10 ml-4"></div>
+                        <div className="w-20 h-16 bg-white rounded-full -mt-8 ml-12"></div>
+                    </div>
+                    
+                    <div className="absolute bottom-0 w-full h-32 grass-bg border-t-8 border-[#2E7D32]"></div>
+
+                    {/* Instruction */}
+                    <div className="mt-20 bg-white px-6 py-3 rounded-2xl shadow-xl border-b-4 border-gray-300 z-10 text-center">
+                        <h1 className="text-2xl text-[#2B2B2B] cartoon-font">Hang the Shirt!</h1>
+                        <p className="text-gray-500 font-bold text-sm">Find where <span className="text-[#FFBA07] text-lg">{problem.targetN}/{problem.targetD}</span> belongs.</p>
+                        <p className="text-xs text-purple-600 mt-1 keyboard-hint">⌨️ Use ← → arrows + Enter, or drag the shirt!</p>
+                    </div>
+
+                    {/* The Clothesline System */}
+                    <div className="w-full max-w-4xl mt-24 relative px-12 z-0">
+                        {/* Poles */}
+                        <div className="absolute left-8 top-0 h-64 w-4 bg-[#5D4037] rounded-t-lg border-2 border-[#3E2723]"></div>
+                        <div className="absolute right-8 top-0 h-64 w-4 bg-[#5D4037] rounded-t-lg border-2 border-[#3E2723]"></div>
+                        
+                        {/* Rope */}
+                        <div 
+                            ref={lineRef}
+                            className="relative h-2 w-full bg-white border-y border-gray-300 shadow-sm top-8"
+                        ></div>
+
+                        {/* Pegs/Marks */}
+                        {pegPositions.map((peg, i) => (
+                            <div 
+                                key={i}
+                                className={`absolute top-8 flex flex-col items-center cursor-pointer transition-transform ${selectedPegIndex === i ? 'scale-125' : 'hover:scale-110'}`}
+                                style={{ left: peg.x - (lineRef.current?.getBoundingClientRect().left || 0) }}
+                                onClick={() => checkAnswer(peg)}
+                            >
+                                <div className={`w-2 h-4 -mt-1 rounded-sm transition-colors ${selectedPegIndex === i ? 'bg-[#FFBA07]' : 'bg-[#2B2B2B]'}`}></div>
+                                <div className={`mt-2 px-2 py-1 rounded border font-bold text-xs md:text-sm transition-all ${selectedPegIndex === i ? 'bg-[#FFBA07] border-[#2B2B2B] text-[#2B2B2B] ring-2 ring-yellow-300' : 'bg-white/80 border-gray-400 text-[#2B2B2B]'}`}>
+                                    {peg.n}/{peg.d}
+                                </div>
+                            </div>
+                        ))}
+
+                        {/* Decoration: Cockroach watching */}
+                        <div className="absolute right-12 top-48 animate-pulse">
+                            <IconRoach />
+                        </div>
+                    </div>
+
+                    {/* Draggable Shirt */}
+                    <div 
+                        ref={shirtRef}
+                        className="absolute draggable-item"
+                        style={{ 
+                            left: shirtStatus === 'start' ? '50%' : dragPos.x, 
+                            top: shirtStatus === 'start' ? '70%' : dragPos.y,
+                            transform: 'translate(-50%, -50%)',
+                            transition: isDragging ? 'none' : 'all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                        }}
+                        onMouseDown={handleStart}
+                        onTouchStart={handleStart}
+                    >
+                        <div className={`relative group ${shirtStatus === 'hanging' ? 'shirt-swing' : ''}`}>
+                            <IconShirt 
+                                size={isDragging ? 100 : 80} 
+                                color={shirtStatus === 'fallen' ? '#5D4037' : '#FFBA07'} // Muddy if fallen
+                                fraction={{ n: problem.targetN, d: problem.targetD }}
+                            />
+                            {shirtStatus === 'start' && (
+                                <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-white px-2 rounded-full text-xs font-bold shadow animate-pulse whitespace-nowrap">
+                                    Drag Me!
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Feedback Overlay */}
+                    {feedback && (
+                        <div className="absolute bottom-20 bg-white/95 px-6 py-4 rounded-xl border-4 border-[#2B2B2B] shadow-2xl text-center z-20 max-w-sm">
+                            <p className={`font-bold text-lg ${feedback.includes("Oops") ? "text-red-500" : "text-green-600"}`}>
+                                {feedback}
+                            </p>
+                        </div>
+                    )}
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

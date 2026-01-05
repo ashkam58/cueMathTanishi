@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oggy's Fraction Slicer</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            touch-action: manipulation;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255, 186, 7, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 107, 53, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(230, 57, 70, 0.1) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: 'CueMath • Think • Visualize • Discover • Cue Don\'t Tell';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            font-size: 48px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.06);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 8px;
+        }
+        
+        #root {
+            max-width: 900px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+        
+        h1, h2, h3, .cartoon-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .cuemath-yellow { color: #FFBA07; }
+        .bg-cuemath-yellow { background-color: #FFBA07; }
+        .cuemath-dark { color: #2B2B2B; }
+        .bg-cuemath-dark { background-color: #2B2B2B; }
+
+        .fraction-bar-container {
+            transition: all 0.5s ease-in-out;
+        }
+
+        .slice-line {
+            animation: sliceDown 0.3s ease-out forwards;
+        }
+
+        @keyframes sliceDown {
+            from { height: 0%; opacity: 0; }
+            to { height: 100%; opacity: 1; }
+        }
+
+        .pop-in {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Desktop-optimized input styling */
+        .desktop-input {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .desktop-input:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 186, 7, 0.5);
+        }
+        
+        .desktop-input:focus {
+            transform: scale(1.08);
+            box-shadow: 0 0 30px rgba(255, 186, 7, 0.7);
+            outline: none;
+        }
+        
+        .keyboard-hint {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        /* Custom Scrollbar for game log if needed */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555; 
+        }
+
+        /* Navigation buttons */
+        .nav-btn {
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Inline Icons (Replacing External Library to prevent Errors) ---
+        const IconPlay = ({ size = 24, className = "", fill="none" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+        );
+        const IconZap = ({ size = 24, className = "", fill="none" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+        );
+        const IconScissors = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <circle cx="6" cy="6" r="3"></circle>
+                <circle cx="6" cy="18" r="3"></circle>
+                <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+            </svg>
+        );
+        const IconArrowRight = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+        );
+        const IconCheck = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+        );
+
+        // --- Game Constants & Logic ---
+        const LEVELS = [
+            { id: 1, name: "Kitchen Basics", blind: false, multipliers: [2, 3] },
+            { id: 2, name: "Laser Lab", blind: false, multipliers: [2, 3, 4] },
+            { id: 3, name: "Joey's Trap", blind: true, multipliers: [2, 3, 4] }, // Blind mode starts
+            { id: 4, name: "Master Slicer", blind: true, multipliers: [2, 3, 4, 5] },
+        ];
+
+        const generateProblem = (levelConfig) => {
+            // Pick a base denominator (2, 3, 4, 5)
+            const baseDenom = Math.floor(Math.random() * 4) + 2; 
+            // Pick a numerator (1 to baseDenom - 1)
+            const baseNum = Math.floor(Math.random() * (baseDenom - 1)) + 1;
+            
+            // Pick a target multiplier from available ones
+            const multiplier = levelConfig.multipliers[Math.floor(Math.random() * levelConfig.multipliers.length)];
+            
+            return {
+                baseNum,
+                baseDenom,
+                multiplier,
+                targetDenom: baseDenom * multiplier,
+                targetNum: baseNum * multiplier
+            };
+        };
+
+        // --- Components ---
+
+        // 1. Fraction Bar Visualizer
+        const FractionBar = ({ num, denom, isSliced, multiplier, isBlind, showAnimation }) => {
+            // If blind mode is active and we have sliced, we hide the partitions to force mental math
+            // However, we always show the outline
+            const hidePartitions = isBlind && isSliced;
+
+            return (
+                <div className="w-full max-w-2xl mx-auto my-8 p-6 bg-white rounded-2xl shadow-lg border-2 border-gray-200">
+                    <div className="relative h-32 w-full border-4 border-[#2B2B2B] rounded-lg overflow-hidden bg-white flex">
+                        {/* Render base parts */}
+                        {Array.from({ length: denom }).map((_, i) => (
+                            <div 
+                                key={`base-${i}`} 
+                                className="h-full border-r-2 border-[#2B2B2B] last:border-r-0 relative transition-all duration-500"
+                                style={{ 
+                                    width: `${100 / denom}%`,
+                                    backgroundColor: i < num ? '#FFBA07' : 'transparent'
+                                }}
+                            >
+                                {/* Render Sub-slices if sliced */}
+                                {isSliced && !hidePartitions && Array.from({ length: multiplier - 1 }).map((_, j) => (
+                                    <div 
+                                        key={`sub-${i}-${j}`}
+                                        className={`absolute top-0 bottom-0 border-r border-dashed border-[#2B2B2B]/50 slice-line`}
+                                        style={{ 
+                                            left: `${((j + 1) * 100) / multiplier}%`,
+                                            width: '1px'
+                                        }}
+                                    />
+                                ))}
+                                
+                                {/* Blind Mode Overlay (Question Mark) */}
+                                {hidePartitions && i < num && (
+                                    <div className="absolute inset-0 flex items-center justify-center text-[#2B2B2B]/40 font-bold text-3xl animate-pulse">
+                                        ?
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                    <div className="mt-3 text-center text-base font-semibold text-gray-400">
+                        {hidePartitions ? "The laser was too bright! Can't see the cuts!" : "Standard Chocolate Bar"}
+                    </div>
+                </div>
+            );
+        };
+
+        // 2. Control Panel (Slicers) with keyboard support
+        const SlicerControls = ({ onSlice, disabled, availableMultipliers }) => {
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    if (disabled) return;
+                    const num = parseInt(e.key);
+                    if (num >= 2 && num <= 5 && availableMultipliers.includes(num)) {
+                        onSlice(num);
+                    }
+                };
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, [disabled, onSlice, availableMultipliers]);
+
+            return (
+                <div className="grid grid-cols-4 gap-4 w-full max-w-xl mx-auto mb-8">
+                    {availableMultipliers.map((m) => (
+                        <button
+                            key={m}
+                            onClick={() => onSlice(m)}
+                            disabled={disabled}
+                            className={`
+                                relative overflow-hidden group p-6 rounded-2xl border-b-4 transition-all active:scale-95 active:border-b-0
+                                ${disabled ? 'bg-gray-200 border-gray-300 text-gray-400 cursor-not-allowed' : 'bg-white border-gray-300 hover:border-[#FFBA07] hover:bg-yellow-50 hover:scale-105'}
+                            `}
+                        >
+                            <div className="flex flex-col items-center">
+                                <IconZap className={`w-8 h-8 mb-2 ${disabled ? 'text-gray-400' : 'text-[#FFBA07]'}`} />
+                                <span className="text-2xl font-bold text-[#2B2B2B]">×{m}</span>
+                                <span className="text-sm text-gray-500 font-medium">Slices</span>
+                                <span className="text-xs text-gray-400 mt-1 keyboard-hint">Press {m}</span>
+                            </div>
+                        </button>
+                    ))}
+                </div>
+            );
+        };
+
+        // 3. Number Input Pad
+        const NumberPad = ({ onSubmit, targetDenom, currentNum, correctNum }) => {
+            const [val, setVal] = useState("");
+            const inputRef = useRef(null);
+
+            useEffect(() => {
+                // Auto-focus the hidden input for keyboard capture
+                if (inputRef.current) {
+                    inputRef.current.focus();
+                }
+            }, []);
+
+            const handleNum = (n) => {
+                if (val.length < 2) setVal(val + n);
+            };
+
+            const handleBackspace = () => {
+                setVal(val.slice(0, -1));
+            };
+
+            const handleSubmit = () => {
+                if (val === "") return;
+                onSubmit(parseInt(val));
+                setVal("");
+            };
+
+            const handleKeyDown = (e) => {
+                if (e.key >= '0' && e.key <= '9') {
+                    handleNum(e.key);
+                } else if (e.key === 'Backspace') {
+                    handleBackspace();
+                } else if (e.key === 'Enter') {
+                    handleSubmit();
+                } else if (e.key === 'Escape' || e.key === 'c' || e.key === 'C') {
+                    setVal("");
+                }
+            };
+
+            return (
+                <div className="bg-white p-6 rounded-2xl shadow-xl border-2 border-gray-100 max-w-md mx-auto pop-in">
+                    {/* Hidden input for keyboard capture */}
+                    <input 
+                        ref={inputRef}
+                        type="text"
+                        className="opacity-0 absolute w-0 h-0"
+                        onKeyDown={handleKeyDown}
+                        onBlur={(e) => e.target.focus()}
+                        autoFocus
+                    />
+                    
+                    <div className="text-center mb-6">
+                        <p className="text-gray-600 text-lg font-bold mb-2">How many yellow pieces now?</p>
+                        <p className="text-xs text-[#FFBA07] font-bold mb-3 keyboard-hint">⌨️ Use keyboard or click buttons</p>
+                        <div className="flex items-center justify-center space-x-4 text-4xl font-bold font-mono text-[#2B2B2B]">
+                            <div 
+                                className="desktop-input w-20 h-20 bg-gray-100 rounded-xl flex items-center justify-center border-3 border-[#FFBA07] text-[#FFBA07] cursor-pointer hover:scale-105 transition-transform"
+                                onClick={() => inputRef.current?.focus()}
+                            >
+                                {val || "?"}
+                            </div>
+                            <span className="text-gray-300 text-5xl">/</span>
+                            <div className="w-20 h-20 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600">
+                                {targetDenom}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                            <button 
+                                key={n} 
+                                onClick={() => handleNum(n)}
+                                className="p-4 rounded-xl bg-gray-50 hover:bg-gray-100 hover:scale-105 font-bold text-xl text-[#2B2B2B] border-b-3 border-gray-200 active:border-b-0 active:translate-y-[2px] transition-all"
+                            >
+                                {n}
+                            </button>
+                        ))}
+                        <button 
+                            onClick={() => setVal("")} 
+                            className="p-4 rounded-xl bg-red-50 text-red-500 font-bold text-xl border-b-3 border-red-100 active:border-b-0 active:translate-y-[2px] hover:bg-red-100 transition-all"
+                        >C</button>
+                        <button 
+                            onClick={() => handleNum(0)}
+                            className="p-4 rounded-xl bg-gray-50 hover:bg-gray-100 hover:scale-105 font-bold text-xl text-[#2B2B2B] border-b-3 border-gray-200 active:border-b-0 active:translate-y-[2px] transition-all"
+                        >0</button>
+                        <button 
+                            onClick={handleSubmit}
+                            className="p-4 rounded-xl bg-[#FFBA07] text-white font-bold text-xl border-b-3 border-yellow-600 active:border-b-0 active:translate-y-[2px] flex items-center justify-center hover:bg-yellow-500 transition-all"
+                        >
+                            <IconCheck size={24} />
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main App Component ---
+        const App = () => {
+            const [gameState, setGameState] = useState('start'); // start, playing, gameover
+            const [levelIndex, setLevelIndex] = useState(0);
+            const [problem, setProblem] = useState(null);
+            const [slicedMultiplier, setSlicedMultiplier] = useState(null);
+            const [score, setScore] = useState(0);
+            const [streak, setStreak] = useState(0);
+            const [feedback, setFeedback] = useState(null); // { type: 'success'|'error'|'info', msg: '' }
+            
+            // Audio refs (placeholders for now, logic implemented)
+            // In a real file we would load audio here.
+
+            const currentLevel = LEVELS[levelIndex];
+
+            // Start Game
+            const startGame = () => {
+                setScore(0);
+                setStreak(0);
+                setLevelIndex(0);
+                setGameState('playing');
+                nextProblem(0);
+            };
+
+            // Generate Next Problem
+            const nextProblem = (lvlIdx) => {
+                const newProb = generateProblem(LEVELS[lvlIdx]);
+                setProblem(newProb);
+                setSlicedMultiplier(null);
+                setFeedback(null);
+            };
+
+            // Handle Slice Action
+            const handleSlice = (multiplier) => {
+                if (multiplier === problem.multiplier) {
+                    setSlicedMultiplier(multiplier);
+                    // No feedback yet, wait for number input
+                } else {
+                    // Wrong slicer chosen
+                    // Show visual feedback of WRONG cut
+                    setSlicedMultiplier(multiplier);
+                    
+                    const wrongDenom = problem.baseDenom * multiplier;
+                    
+                    setFeedback({
+                        type: 'error',
+                        msg: `Oops! ×${multiplier} cut gives ${wrongDenom} pieces. We need ${problem.targetDenom}!`
+                    });
+                    
+                    setStreak(0); // Reset streak on error
+
+                    // Reset after short delay
+                    setTimeout(() => {
+                        setSlicedMultiplier(null);
+                        setFeedback(null);
+                    }, 2500);
+                }
+            };
+
+            // Handle Numerator Input
+            const handleInputSubmit = (val) => {
+                if (val === problem.targetNum) {
+                    // Correct!
+                    const newScore = score + 10 + (streak * 2);
+                    setScore(newScore);
+                    setStreak(streak + 1);
+                    setFeedback({
+                        type: 'success',
+                        msg: 'Perfect Slice! Mathemagic!'
+                    });
+
+                    // Level Progression check
+                    if (streak > 0 && streak % 3 === 0 && levelIndex < LEVELS.length - 1) {
+                         // Small delay then level up
+                         setTimeout(() => {
+                             setLevelIndex(levelIndex + 1);
+                             nextProblem(levelIndex + 1);
+                         }, 1500);
+                    } else {
+                        setTimeout(() => {
+                            nextProblem(levelIndex);
+                        }, 1500);
+                    }
+
+                } else {
+                    // Wrong number input
+                    setFeedback({
+                        type: 'error',
+                        msg: `Not quite! ${problem.baseNum} yellow pieces × ${problem.multiplier} cuts = ${problem.baseNum * problem.multiplier} pieces.`
+                    });
+                    setStreak(0);
+                    setTimeout(() => {
+                         // Let them try input again or reset? Let's reset for flow.
+                         nextProblem(levelIndex);
+                    }, 2500);
+                }
+            };
+
+            // --- Render Logic ---
+
+            if (gameState === 'start') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 rounded-3xl">
+                        <div className="max-w-2xl w-full bg-white rounded-3xl shadow-2xl p-10 text-center border-4 border-[#2B2B2B]">
+                            {/* Navigation on start screen */}
+                            <div className="flex justify-between items-center mb-6">
+                                <a href="index.html" className="nav-btn bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-white text-sm font-bold flex items-center gap-2">
+                                    🏠 Home
+                                </a>
+                                <a href="game2.html" className="nav-btn bg-[#FFBA07] hover:bg-yellow-500 text-[#2B2B2B] px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2">
+                                    Skip to Next →
+                                </a>
+                            </div>
+
+                            <div className="w-28 h-28 bg-[#FFBA07] rounded-full mx-auto mb-6 flex items-center justify-center border-4 border-[#2B2B2B]">
+                                <IconScissors size={56} className="text-[#2B2B2B]" />
+                            </div>
+                            <h1 className="text-5xl font-bold text-[#2B2B2B] mb-3 cartoon-font">Oggy's Slicer</h1>
+                            <p className="text-xl text-gray-600 mb-8 font-medium">
+                                Help Oggy slice the chocolate bars! 
+                                <br/>Match the target numbers to share equally.
+                            </p>
+                            
+                            <div className="space-y-4">
+                                <div className="bg-blue-50 p-6 rounded-xl text-left border-l-4 border-blue-400">
+                                    <h3 className="font-bold text-blue-800 text-lg flex items-center gap-2"><IconZap size={20}/> How to Play</h3>
+                                    <p className="text-base text-blue-700 mt-2">1. Look at the Target Denominator (bottom number).</p>
+                                    <p className="text-base text-blue-700">2. Pick the right Slicer (×2, ×3, etc.) - <span className="font-bold">Use keyboard 2-5!</span></p>
+                                    <p className="text-base text-blue-700">3. Count the new yellow pieces - <span className="font-bold">Type with keyboard!</span></p>
+                                </div>
+                                <div className="bg-purple-50 p-4 rounded-xl border-l-4 border-purple-400">
+                                    <p className="text-purple-700 font-bold">⌨️ Desktop Optimized: Full keyboard support!</p>
+                                </div>
+                            </div>
+
+                            <button 
+                                onClick={startGame}
+                                className="mt-8 w-full bg-[#2B2B2B] text-[#FFBA07] py-5 rounded-xl text-2xl font-bold hover:scale-105 transition-transform flex items-center justify-center gap-3"
+                            >
+                                <IconPlay size={28} fill="#FFBA07" />
+                                START GAME
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-white flex flex-col max-w-4xl w-full mx-auto shadow-2xl overflow-hidden relative rounded-3xl border-4 border-white/50">
+                    {/* Header */}
+                    <div className="bg-[#2B2B2B] p-4 text-white flex justify-between items-center z-10 sticky top-0 rounded-t-3xl">
+                        <div className="flex gap-2">
+                            <a href="index.html" className="nav-btn bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2">
+                                🏠 Home
+                            </a>
+                            <a href="game2.html" className="nav-btn bg-[#FFBA07] hover:bg-yellow-500 text-[#2B2B2B] px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2">
+                                Next Game →
+                            </a>
+                        </div>
+                        <div className="flex items-center gap-4 ml-auto">
+                            <div className="w-12 h-12 bg-[#FFBA07] rounded-full flex items-center justify-center font-bold text-[#2B2B2B] border-2 border-white text-lg">
+                                L{levelIndex + 1}
+                            </div>
+                            <div className="flex flex-col">
+                                <span className="text-sm text-gray-400 font-bold uppercase tracking-wider">{currentLevel.name}</span>
+                                <span className="text-lg font-bold text-[#FFBA07]">{score} pts</span>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 bg-gray-700 px-4 py-2 rounded-full ml-4">
+                            <IconZap size={14} className="text-[#FFBA07]" fill="#FFBA07" />
+                            <span className="font-bold text-sm">{streak}</span>
+                        </div>
+                    </div>
+
+                    {/* Game Area */}
+                    <div className="flex-1 p-6 flex flex-col relative overflow-y-auto pb-20">
+                        
+                        {/* Target Board */}
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border-2 border-gray-100 mb-6 flex items-center justify-between max-w-2xl mx-auto w-full">
+                            <div className="text-left">
+                                <div className="text-sm text-gray-500 font-bold uppercase mb-2">Current</div>
+                                <div className="font-mono text-4xl font-bold text-[#2B2B2B]">
+                                    {problem.baseNum}<span className="mx-2 text-gray-300">/</span>{problem.baseDenom}
+                                </div>
+                            </div>
+                            
+                            <IconArrowRight className="text-gray-300 w-10 h-10" />
+                            
+                            <div className="text-right">
+                                <div className="text-sm text-[#FFBA07] font-bold uppercase mb-2">Target</div>
+                                <div className="font-mono text-4xl font-bold text-[#2B2B2B] flex items-center gap-2 justify-end">
+                                    <span className="text-gray-300">?</span>
+                                    <span className="mx-2 text-gray-300">/</span>
+                                    {problem.targetDenom}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Visualization */}
+                        <div className="relative">
+                            <FractionBar 
+                                num={problem.baseNum} 
+                                denom={problem.baseDenom} 
+                                isSliced={slicedMultiplier !== null} 
+                                multiplier={slicedMultiplier || 1}
+                                isBlind={currentLevel.blind}
+                            />
+                            
+                            {/* Joey (Cockroach) decorative element */}
+                            <div className="absolute -top-6 -right-2 transform rotate-12 opacity-80 pointer-events-none">
+                                <div className="w-16 h-16 bg-purple-500 rounded-full border-3 border-black flex items-center justify-center text-white text-xs font-bold text-center leading-tight">
+                                    Hehe<br/>Slice!
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Feedback Overlay Message */}
+                        {feedback && (
+                            <div className={`
+                                mb-6 p-4 rounded-xl text-center font-bold text-lg animate-bounce max-w-2xl mx-auto
+                                ${feedback.type === 'error' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}
+                            `}>
+                                {feedback.msg}
+                            </div>
+                        )}
+
+                        {/* Interaction Area */}
+                        <div className="mt-auto">
+                            {!slicedMultiplier || (slicedMultiplier !== problem.multiplier) ? (
+                                <>
+                                    <div className="text-center mb-4 text-lg font-bold text-gray-500 uppercase tracking-wide">
+                                        ⚡ Select Laser Intensity ⚡
+                                    </div>
+                                    <SlicerControls 
+                                        availableMultipliers={currentLevel.multipliers} 
+                                        onSlice={handleSlice}
+                                        disabled={feedback?.type === 'error'} 
+                                    />
+                                </>
+                            ) : (
+                                <NumberPad 
+                                    targetDenom={problem.targetDenom}
+                                    correctNum={problem.targetNum}
+                                    onSubmit={handleInputSubmit}
+                                />
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
